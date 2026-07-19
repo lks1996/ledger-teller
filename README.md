@@ -34,18 +34,28 @@ mint(조폐국)가 만든 캐러셀을 접수·전시·기록하는 **은행 창
 | `TELLER_HANDLE` | `@money.class.kr` | 프로필 헤더에 표시할 핸들 |
 | `PORT` | `8081` | 서버 포트 |
 
-## 로컬 실행 (맥 개발)
+## 로컬 실행 (IntelliJ / gradle)
 
-```bash
-# 임시 Postgres (설치 없이 Docker 일회용)
-docker run -d --name teller-pg -p 55432:5432 \
-  -e POSTGRES_USER=teller -e POSTGRES_PASSWORD=teller -e POSTGRES_DB=ledger \
-  postgres:16-alpine
+로컬 접속정보는 **`application-local.yml`**(레포 루트, gitignore)에 둔다.
+`local` 프로필이 기본 활성이라, IntelliJ에서 `TellerApplication`을 그냥 Run 하거나
+`./gradlew bootRun`만 실행하면 이 파일을 자동으로 읽는다 — 환경변수·별도 설정 불필요.
 
-DB_URL=jdbc:postgresql://localhost:55432/ledger DB_USER=teller DB_PASSWORD=teller \
-TELLER_SECURITY=true TELLER_PASSWORD=test1234 ./gradlew bootRun
-# → http://localhost:8081 (admin / test1234)
+```yaml
+# application-local.yml (레포 루트에 직접 생성 — 커밋 안 됨)
+spring:
+  datasource:
+    url: jdbc:postgresql://<DB호스트>:<포트>/<DB명>
+    username: <계정>
+    password: <비밀번호>
+teller:
+  ingest-token: devtoken
+  security:
+    password: test1234
 ```
+
+→ http://localhost:8081 (admin / 위 `teller.security.password`)
+
+> 이 파일이 없으면 DB 접속값이 비어 기동에 실패한다(의도적 fail-fast — localhost로 조용히 붙지 않음).
 
 콜백 수동 테스트:
 
@@ -61,6 +71,7 @@ curl -X POST localhost:8081/api/ingest -H 'Content-Type: application/json' -d '{
 2. 빌드: `gradlew.bat bootJar` → `build/libs/teller-0.0.1-SNAPSHOT.jar`
 3. 실행 (환경변수는 시스템 환경변수 또는 실행 스크립트로):
    ```bat
+   set SPRING_PROFILES_ACTIVE=prod
    set DB_URL=jdbc:postgresql://localhost:5432/기존DB명
    set DB_USER=... & set DB_PASSWORD=...
    set TELLER_PASSWORD=강한비밀번호
@@ -68,6 +79,7 @@ curl -X POST localhost:8081/api/ingest -H 'Content-Type: application/json' -d '{
    set TELLER_MEDIA=C:\ledger\media
    java -jar teller-0.0.1-SNAPSHOT.jar
    ```
+   (환경변수가 application-local.yml보다 우선. 랩탑엔 그 파일이 없으므로 위 값만으로 구동)
 4. 리버스 프록시(Caddy)에서 `/ledger` 또는 서브도메인 → `localhost:8081` 연결
 5. mint(Cloud Run) 배포 시 `MINT_CALLBACK_TOKEN`을 `TELLER_INGEST_TOKEN`과 같은 값으로,
    호출 페이로드의 `callback_url`을 `https://{DDNS}/api/ingest`로
