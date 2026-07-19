@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('게시판')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('posts')}"></nav>
+
+<main class="wrap">
+    <!-- 인스타 프로필 스타일 헤더 -->
+    <header class="profile">
+        <div class="avatar">Mc</div>
+        <div>
+            <h1>머니클래스 <span class="handle" th:text="${handle}">@money.class.kr</span></h1>
+            <div class="profile-stats">
+                <div><b th:text="${totals.postCount()}">0</b> <span>게시물</span></div>
+                <div><b th:text="${totals.saves()}">0</b> <span>저장</span></div>
+                <div><b th:text="${totals.likes()}">0</b> <span>좋아요</span></div>
+                <div><b th:text="${totals.comments()}">0</b> <span>댓글</span></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="grid" th:if="${!posts.isEmpty()}">
+        <a th:each="p : ${posts}" th:href="@{/posts/{id}(id=${p.id})}">
+            <span th:if="${p.status.name() != 'GENERATED'}"
+                  class="badge" th:classappend="${p.status.name()}"
+                  th:text="${p.status.label}">상태</span>
+            <img th:if="${p.thumbnailUrl() != null}" th:src="${p.thumbnailUrl()}"
+                 th:alt="${p.topicTitle}" loading="lazy">
+            <div th:if="${p.thumbnailUrl() == null}" class="no-img" th:text="${p.topicTitle}">주제</div>
+            <div class="overlay">
+                <span>📌 <span th:text="${p.saves}">0</span></span>
+                <span>❤️ <span th:text="${p.likes}">0</span></span>
+                <span>💬 <span th:text="${p.comments}">0</span></span>
+            </div>
+        </a>
+    </div>
+
+    <p class="empty" th:if="${posts.isEmpty()}">
+        아직 게시물이 없습니다 — mint가 첫 편을 생성하면 여기에 나타납니다.
+    </p>
+</main>
+</body>
+</html>

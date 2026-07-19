@@ -1,0 +1,31 @@
+# teller — Ledger 대시보드 설정
+# 모든 민감값·환경별 값은 환경변수로 주입 (기본값은 로컬 개발용)
+server:
+  port: ${PORT:8081}          # mint(8080)와 충돌 피함
+
+spring:
+  datasource:
+    # 윈도우 랩탑: 기존 PostgreSQL 인스턴스에 teller 스키마만 추가해서 사용
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/postgres}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: validate       # 스키마는 Flyway가 관리 — Hibernate는 검증만
+    open-in-view: false
+    properties:
+      hibernate.default_schema: ${DB_SCHEMA:teller}
+  flyway:
+    default-schema: ${DB_SCHEMA:teller}
+    create-schemas: true       # teller 스키마 없으면 자동 생성
+
+teller:
+  # 이미지 파일 저장 루트 — 게시물별 폴더가 이 아래 자동 생성됨
+  storage-root: ${TELLER_MEDIA:${user.home}/ledger-media}
+  # mint 콜백(/api/ingest) 검증용 공유 시크릿. 비우면 검증 생략(로컬 개발)
+  ingest-token: ${TELLER_INGEST_TOKEN:}
+  handle: ${TELLER_HANDLE:@money.class.kr}
+  security:
+    enabled: ${TELLER_SECURITY:true}
+    username: ${TELLER_USER:admin}
+    password: ${TELLER_PASSWORD:changeme}

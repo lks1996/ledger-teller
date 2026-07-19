@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · Ledger'">Ledger</title>
+    <link rel="stylesheet" th:href="@{/css/teller.css}">
+</head>
+<body>
+
+<nav th:fragment="nav(active)" class="topnav">
+    <a class="brand" th:href="@{/posts}"><span class="brand-mark">Mc</span> Ledger <span class="brand-sub">teller</span></a>
+    <div class="nav-links">
+        <a th:href="@{/posts}"  th:classappend="${active == 'posts'} ? 'on'">게시판</a>
+        <a th:href="@{/topics}" th:classappend="${active == 'topics'} ? 'on'">소재 큐</a>
+        <a th:href="@{/stats}"  th:classappend="${active == 'stats'} ? 'on'">통계</a>
+    </div>
+    <form th:action="@{/logout}" method="post" class="logout-form">
+        <button type="submit" class="btn-ghost">로그아웃</button>
+    </form>
+</nav>
+
+</body>
+</html>

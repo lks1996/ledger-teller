@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${post.topicTitle})}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('posts')}"></nav>
+
+<main class="wrap">
+    <h1 class="page-title">
+        <span th:text="${post.topicTitle}">주제</span>
+        <span class="pill" th:classappend="${post.status.name()}" th:text="${post.status.label}">상태</span>
+    </h1>
+
+    <div class="detail">
+        <!-- 좌: 이미지 캐러셀 (스와이프/버튼/키보드) -->
+        <section>
+            <div class="carousel" id="carousel" th:if="${!slides.isEmpty()}">
+                <img th:each="s, it : ${slides}" th:src="${s}" th:style="${it.index == 0} ? '' : 'display:none'"
+                     th:attr="data-idx=${it.index}" alt="슬라이드">
+                <button type="button" class="cnav prev" onclick="move(-1)">‹</button>
+                <button type="button" class="cnav next" onclick="move(1)">›</button>
+                <span class="counter"><span id="cur">1</span>/<span th:text="${slides.size()}">8</span></span>
+            </div>
+            <div class="dots" id="dots" th:if="${!slides.isEmpty()}">
+                <i th:each="s, it : ${slides}" th:classappend="${it.index == 0} ? 'on'"></i>
+            </div>
+            <p class="empty" th:if="${slides.isEmpty()}">이미지 없음 (생성 실패 잡)</p>
+            <p class="meta-line">
+                테마 <b th:text="${post.theme} ?: '-'">-</b> ·
+                <span th:text="${post.slideCount}">8</span>장 ·
+                생성 시도 <span th:text="${post.attempts} ?: '-'">1</span>회 ·
+                <span th:text="${#temporals.format(post.createdAt, 'yyyy-MM-dd HH:mm')}">일시</span>
+            </p>
+        </section>
+
+        <!-- 우: 캡션·해시태그·지표 -->
+        <section>
+            <div class="panel" th:if="${post.reviewIssues != null}">
+                <h2>⚠ 검수 미통과 사유</h2>
+                <ul class="issues">
+                    <li th:each="i : ${#strings.arraySplit(post.reviewIssues, '&#10;')}" th:text="${i}"></li>
+                </ul>
+            </div>
+
+            <div class="panel" th:if="${post.error != null}">
+                <h2>❌ 오류</h2>
+                <p class="caption-box" th:text="${post.error}"></p>
+            </div>
+
+            <div class="panel" th:if="${post.caption != null}">
+                <h2>캡션</h2>
+                <p class="caption-box" id="caption" th:text="${post.caption}"></p>
+                <div class="tags">
+                    <span class="tag" th:each="t : ${hashtagList}" th:text="${t}">#태그</span>
+                </div>
+                <p style="margin-top:12px">
+                    <button type="button" class="btn-ghost" onclick="copyAll()">캡션+해시태그 복사</button>
+                    <span id="copied" style="display:none;color:var(--ink);font-size:.85rem"> ✓ 복사됨</span>
+                </p>
+            </div>
+
+            <div class="panel">
+                <h2>성과 지표 (수동 입력)</h2>
+                <form class="metrics-form" th:action="@{/posts/{id}/metrics(id=${post.id})}" method="post">
+                    <div><label>좋아요</label><input type="number" name="likes" min="0" th:value="${post.likes}"></div>
+                    <div><label>저장</label><input type="number" name="saves" min="0" th:value="${post.saves}"></div>
+                    <div><label>댓글</label><input type="number" name="comments" min="0" th:value="${post.comments}"></div>
+                    <div><label>도달</label><input type="number" name="reach" min="0" th:value="${post.reach}"></div>
+                    <div class="full"><button type="submit">지표 저장</button>
+                        <span class="meta-line" th:if="${post.saveRate() != null}">
+                            저장률 <b th:text="${#numbers.formatDecimal(post.saveRate(), 1, 2)} + '%'">0%</b> (핵심 KPI)
+                        </span>
+                        <span class="meta-line" th:if="${post.metricsUpdatedAt != null}"
+                              th:text="'마지막 입력: ' + ${#temporals.format(post.metricsUpdatedAt, 'MM-dd HH:mm')}"></span>
+                    </div>
+                </form>
+            </div>
+
+            <div class="panel" th:if="${post.status.name() != 'PUBLISHED' && post.status.name() != 'FAILED'}">
+                <h2>발행</h2>
+                <form th:action="@{/posts/{id}/publish(id=${post.id})}" method="post">
+                    <button type="submit" class="btn-red">인스타에 발행 완료로 표시</button>
+                    <p class="meta-line">발행은 항상 사람이 인스타 앱에서 직접 — 여기선 기록만.</p>
+                </form>
+            </div>
+            <p class="meta-line" th:if="${post.publishedAt != null}"
+               th:text="'발행일: ' + ${#temporals.format(post.publishedAt, 'yyyy-MM-dd HH:mm')}"></p>
+
+            <details class="panel" th:if="${post.reviewMd != null}">
+                <summary style="cursor:pointer;font-weight:700">검수 기록 (review.md)</summary>
+                <p class="caption-box" style="margin-top:10px" th:text="${post.reviewMd}"></p>
+            </details>
+        </section>
+    </div>
+</main>
+
+<script th:inline="javascript">
+    const total = /*[[${slides.size()}]]*/ 0;
+    let cur = 0;
+    function show(i) {
+        cur = (i + total) % total;
+        document.querySelectorAll('#carousel img').forEach(img =>
+            img.style.display = Number(img.dataset.idx) === cur ? '' : 'none');
+        document.querySelectorAll('#dots i').forEach((d, di) =>
+            d.classList.toggle('on', di === cur));
+        document.getElementById('cur').textContent = cur + 1;
+    }
+    function move(d) { if (total > 0) show(cur + d); }
+    document.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft') move(-1);
+        if (e.key === 'ArrowRight') move(1);
+    });
+    // 터치 스와이프
+    let sx = null;
+    const car = document.getElementById('carousel');
+    if (car) {
+        car.addEventListener('touchstart', e => sx = e.touches[0].clientX, {passive: true});
+        car.addEventListener('touchend', e => {
+            if (sx === null) return;
+            const dx = e.changedTouches[0].clientX - sx;
+            if (Math.abs(dx) > 40) move(dx < 0 ? 1 : -1);
+            sx = null;
+        }, {passive: true});
+    }
+    function copyAll() {
+        const caption = document.getElementById('caption')?.innerText ?? '';
+        const tags = [...document.querySelectorAll('.tag')].map(t => t.innerText).join(' ');
+        navigator.clipboard.writeText(caption + '\n\n' + tags).then(() => {
+            const el = document.getElementById('copied');
+            el.style.display = 'inline';
+            setTimeout(() => el.style.display = 'none', 1500);
+        });
+    }
+</script>
+</body>
+</html>

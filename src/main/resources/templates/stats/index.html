@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('통계')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('stats')}"></nav>
+
+<main class="wrap">
+    <h1 class="page-title">통계 · 추이</h1>
+
+    <!-- 합계 카드 -->
+    <div class="stat-cards">
+        <div class="stat-card"><b th:text="${totals.postCount()}">0</b><span>게시물</span></div>
+        <div class="stat-card red"><b th:text="${totals.saves()}">0</b><span>총 저장 (핵심)</span></div>
+        <div class="stat-card"><b th:text="${totals.likes()}">0</b><span>총 좋아요</span></div>
+        <div class="stat-card"><b th:text="${totals.comments()}">0</b><span>총 댓글</span></div>
+        <div class="stat-card"><b th:text="${totals.reach()}">0</b><span>총 도달</span></div>
+        <div class="stat-card red">
+            <b th:text="${totals.saveRate() != null} ? ${#numbers.formatDecimal(totals.saveRate(), 1, 2)} + '%' : '-'">-</b>
+            <span>저장률 (저장/도달)</span>
+        </div>
+    </div>
+
+    <!-- 추이 차트 -->
+    <div class="panel">
+        <h2>게시물별 지표 추이 (생성순)</h2>
+        <canvas id="trend" height="110"></canvas>
+    </div>
+
+    <!-- 시리즈별 집계 -->
+    <div class="panel">
+        <h2>시리즈별 성과</h2>
+        <table th:if="${!seriesStats.isEmpty()}">
+            <thead><tr><th>시리즈</th><th>게시물</th><th>저장</th><th>좋아요</th><th>댓글</th><th>도달</th><th>저장률</th></tr></thead>
+            <tbody>
+            <tr th:each="s : ${seriesStats}">
+                <td><b th:text="${s.series}">시리즈</b></td>
+                <td th:text="${s.postCount}">0</td>
+                <td style="color:var(--red);font-weight:700" th:text="${s.totalSaves}">0</td>
+                <td th:text="${s.totalLikes}">0</td>
+                <td th:text="${s.totalComments}">0</td>
+                <td th:text="${s.totalReach}">0</td>
+                <td th:text="${s.totalReach > 0} ? ${#numbers.formatDecimal(s.totalSaves * 100.0 / s.totalReach, 1, 2)} + '%' : '-'">-</td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="empty" th:if="${seriesStats.isEmpty()}">데이터가 없습니다.</p>
+    </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script th:inline="javascript">
+    const labels = /*[[${chartLabels}]]*/ [];
+    const saves  = /*[[${chartSaves}]]*/ [];
+    const likes  = /*[[${chartLikes}]]*/ [];
+    const reach  = /*[[${chartReach}]]*/ [];
+
+    new Chart(document.getElementById('trend'), {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                { label: '저장',   data: saves, borderColor: '#B2342B', backgroundColor: '#B2342B', tension: .25 },
+                { label: '좋아요', data: likes, borderColor: '#1B4D3E', backgroundColor: '#1B4D3E', tension: .25 },
+                { label: '도달',   data: reach, borderColor: '#5A6E64', backgroundColor: '#5A6E64',
+                  tension: .25, borderDash: [6, 4], yAxisID: 'y2' },
+            ]
+        },
+        options: {
+            plugins: { legend: { labels: { font: { family: "'Apple SD Gothic Neo','Malgun Gothic',sans-serif" } } } },
+            scales: {
+                y:  { beginAtZero: true, title: { display: true, text: '저장·좋아요' } },
+                y2: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false },
+                      title: { display: true, text: '도달' } }
+            }
+        }
+    });
+</script>
+</body>
+</html>

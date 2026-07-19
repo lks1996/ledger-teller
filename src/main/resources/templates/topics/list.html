@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('소재 큐')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('topics')}"></nav>
+
+<main class="wrap">
+    <h1 class="page-title">소재 큐</h1>
+
+    <!-- 새 소재 등록 -->
+    <div class="panel">
+        <h2>새 소재 등록</h2>
+        <form class="topic-form" th:action="@{/topics}" method="post">
+            <div><label>주제 *</label><input name="title" required placeholder="예: 예적금 금리 표기의 함정"></div>
+            <div><label>시리즈</label><input name="series" placeholder="금리 시리즈"></div>
+            <div><label>각도</label><input name="angle" placeholder="오해 바로잡기"></div>
+            <div><label>메모</label><input name="note" placeholder="출처·근거"></div>
+            <div><button type="submit">등록</button></div>
+        </form>
+    </div>
+
+    <!-- 남은 주제 -->
+    <h2 class="section-title">📋 남은 주제 (<span th:text="${remaining.size()}">0</span>)</h2>
+    <table th:if="${!remaining.isEmpty()}">
+        <thead><tr><th>주제</th><th>시리즈</th><th>각도</th><th>상태</th><th>등록일</th><th style="width:230px">동작</th></tr></thead>
+        <tbody>
+        <tr th:each="t : ${remaining}">
+            <td><b th:text="${t.title}">주제</b>
+                <div class="meta-line" th:if="${t.note != null}" th:text="${t.note}"></div></td>
+            <td th:text="${t.series} ?: '-'">-</td>
+            <td th:text="${t.angle} ?: '-'">-</td>
+            <td><span class="pill" th:classappend="${t.status.name()}" th:text="${t.status.label}">대기</span></td>
+            <td th:text="${#temporals.format(t.createdAt, 'MM-dd')}">-</td>
+            <td>
+                <form class="inline-form" th:action="@{/topics/{id}/status(id=${t.id})}" method="post">
+                    <select name="status">
+                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                                th:selected="${s == t.status}"></option>
+                    </select>
+                    <button type="submit" class="btn-ghost">변경</button>
+                </form>
+                <form class="inline-form" th:action="@{/topics/{id}/delete(id=${t.id})}" method="post"
+                      onsubmit="return confirm('삭제할까요?')">
+                    <button type="submit" class="btn-ghost">삭제</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${remaining.isEmpty()}">대기 중인 소재가 없습니다 — 위에서 등록하세요.</p>
+
+    <!-- 완료된 주제 -->
+    <h2 class="section-title">✅ 완료된 주제 (<span th:text="${done.size()}">0</span>)</h2>
+    <table th:if="${!done.isEmpty()}">
+        <thead><tr><th>주제</th><th>시리즈</th><th>상태</th><th>마지막 변경</th><th style="width:230px">동작</th></tr></thead>
+        <tbody>
+        <tr th:each="t : ${done}">
+            <td><b th:text="${t.title}">주제</b>
+                <div class="meta-line" th:if="${t.note != null}" th:text="${t.note}"></div></td>
+            <td th:text="${t.series} ?: '-'">-</td>
+            <td><span class="pill" th:classappend="${t.status.name()}" th:text="${t.status.label}">완료</span></td>
+            <td th:text="${#temporals.format(t.updatedAt, 'MM-dd HH:mm')}">-</td>
+            <td>
+                <form class="inline-form" th:action="@{/topics/{id}/status(id=${t.id})}" method="post">
+                    <select name="status">
+                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
+                                th:selected="${s == t.status}"></option>
+                    </select>
+                    <button type="submit" class="btn-ghost">변경</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <p class="empty" th:if="${done.isEmpty()}">아직 완료된 소재가 없습니다.</p>
+</main>
+</body>
+</html>
