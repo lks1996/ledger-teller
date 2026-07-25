@@ -39,6 +39,10 @@ public class Topic {
     @Column(columnDefinition = "text")
     private String note;
 
+    /** mint에 생성을 요청한 시각. GENERATING으로 멈춘 주제를 회수하는 기준 */
+    @Column(name = "dispatched_at")
+    private LocalDateTime dispatchedAt;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -68,6 +72,21 @@ public class Topic {
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }
 
+    public LocalDateTime getDispatchedAt() { return dispatchedAt; }
+
     public void setStatus(TopicStatus status) { this.status = status; }
     public void setNote(String note) { this.note = note; }
+
+    /** mint에 생성 요청 — GENERATING으로 전이하고 발송 시각을 남긴다 */
+    public void markDispatched() {
+        this.status = TopicStatus.GENERATING;
+        this.dispatchedAt = LocalDateTime.now();
+    }
+
+    /** 타임아웃·실패로 회수 — 다시 뽑히도록 PENDING으로 되돌린다 */
+    public void requeue(String reason) {
+        this.status = TopicStatus.PENDING;
+        this.dispatchedAt = null;
+        this.note = reason;
+    }
 }

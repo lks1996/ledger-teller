@@ -1,6 +1,8 @@
 package kr.ledger.teller.api;
 
 import jakarta.validation.Valid;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Map;
 import kr.ledger.teller.config.TellerProps;
 import kr.ledger.teller.domain.Post;
@@ -36,8 +38,7 @@ public class IngestController {
             @Valid @RequestBody IngestRequest req) {
 
         String token = props.ingestToken();
-        if (token != null && !token.isBlank()
-                && !("Bearer " + token).equals(auth)) {
+        if (token != null && !token.isBlank() && !tokenMatches(token, auth)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("error", "unauthorized"));
         }
@@ -47,5 +48,16 @@ public class IngestController {
                 "post_id", post.getId(),
                 "job_id", post.getJobId(),
                 "status", post.getStatus().name()));
+    }
+
+    /**
+     * 상수 시간 비교 — 일반 equals()는 첫 불일치에서 즉시 반환하므로,
+     * 응답 시간 차이로 토큰을 한 글자씩 좁혀 들어갈 여지를 남긴다.
+     */
+    private boolean tokenMatches(String token, String authHeader) {
+        if (authHeader == null) return false;
+        return MessageDigest.isEqual(
+                ("Bearer " + token).getBytes(StandardCharsets.UTF_8),
+                authHeader.getBytes(StandardCharsets.UTF_8));
     }
 }

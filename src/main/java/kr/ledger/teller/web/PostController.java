@@ -3,6 +3,8 @@ package kr.ledger.teller.web;
 import java.time.LocalDateTime;
 import java.util.List;
 import kr.ledger.teller.config.TellerProps;
+import kr.ledger.teller.service.MetricService;
+import org.springframework.format.annotation.DateTimeFormat;
 import kr.ledger.teller.domain.Post;
 import kr.ledger.teller.domain.PostStatus;
 import kr.ledger.teller.domain.TopicStatus;
@@ -25,13 +27,15 @@ public class PostController {
     private final PostRepository posts;
     private final TopicRepository topics;
     private final StatsService stats;
+    private final MetricService metricService;
     private final TellerProps props;
 
-    public PostController(PostRepository posts, TopicRepository topics,
-                          StatsService stats, TellerProps props) {
+    public PostController(PostRepository posts, TopicRepository topics, StatsService stats,
+                          MetricService metricService, TellerProps props) {
         this.posts = posts;
         this.topics = topics;
         this.stats = stats;
+        this.metricService = metricService;
         this.props = props;
     }
 
@@ -57,16 +61,22 @@ public class PostController {
         model.addAttribute("slides", post.slideUrls());
         model.addAttribute("hashtagList",
                 post.getHashtags() == null ? List.of() : List.of(post.getHashtags().split("\\s+")));
+        model.addAttribute("metricHistory", metricService.history(id));
         return "posts/detail";
     }
 
-    /** 성과 지표 수동 입력 (좋아요·저장·댓글·도달) */
+    /**
+     * 성과 지표 수동 입력 — 덮어쓰지 않고 <b>스냅샷을 추가</b>한다.
+     * 같은 게시물을 D+1 / D+7 / D+30에 여러 번 입력하면 그 궤적이 추이로 남는다.
+     */
     @PostMapping("/posts/{id}/metrics")
-    @Transactional
-    public String updateMetrics(@PathVariable Long id,
+    public String recordMetrics(@PathVariable Long id,
                                 @RequestParam int likes, @RequestParam int saves,
-                                @RequestParam int comments, @RequestParam int reach) {
-        posts.findById(id).ifPresent(p -> p.updateMetrics(likes, saves, comments, reach));
+                                @RequestParam int comments, @RequestParam int reach,
+                                @RequestParam(required = false)
+                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime measuredAt,
+                                @RequestParam(required = false) String note) {
+        metricService.record(id, measuredAt, likes, saves, comments, reach, note);
         return "redirect:/posts/" + id;
     }
 

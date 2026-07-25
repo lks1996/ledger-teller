@@ -47,6 +47,8 @@ public class IngestService {
                 ? null : String.join("\n", req.reviewIssues()));
         post.setError(req.error());
         post.setAttempts(req.attempts());
+        post.setAsOf(req.asOf());            // 외부 사실 기준 시점 ("2026년 7월 기준")
+        post.setFactBrief(req.factBrief());  // 웹 검색으로 확인한 팩트 브리프 (검수 근거)
 
         // 이미지 → 파일시스템, DB엔 경로만
         List<IngestRequest.ImagePayload> images = req.images();

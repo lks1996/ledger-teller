@@ -46,6 +46,16 @@
                 <p class="caption-box" th:text="${post.error}"></p>
             </div>
 
+            <div class="panel" th:if="${post.asOf != null}">
+                <h2>📅 외부 사실 기준 시점</h2>
+                <p><b th:text="${post.asOf}">2026년 7월 기준</b> — 법정 한도·세율 등은 이후 바뀔 수 있습니다.
+                    발행 전 캡션에 기준 시점이 적혀 있는지 확인하세요.</p>
+                <details th:if="${post.factBrief != null}" style="margin-top:10px">
+                    <summary style="cursor:pointer;font-weight:700;font-size:.9rem">확인된 팩트 브리프 (웹 검색 근거)</summary>
+                    <p class="caption-box" style="margin-top:8px" th:text="${post.factBrief}"></p>
+                </details>
+            </div>
+
             <div class="panel" th:if="${post.caption != null}">
                 <h2>캡션</h2>
                 <p class="caption-box" id="caption" th:text="${post.caption}"></p>
@@ -59,20 +69,43 @@
             </div>
 
             <div class="panel">
-                <h2>성과 지표 (수동 입력)</h2>
+                <h2>성과 지표 기록</h2>
+                <p class="meta-line" style="margin-bottom:10px">
+                    측정할 때마다 <b>새 기록으로 쌓입니다</b> — 덮어쓰지 않습니다.
+                    발행 다음날·1주·1달 뒤에 각각 입력하면 추이가 남습니다.
+                </p>
                 <form class="metrics-form" th:action="@{/posts/{id}/metrics(id=${post.id})}" method="post">
                     <div><label>좋아요</label><input type="number" name="likes" min="0" th:value="${post.likes}"></div>
                     <div><label>저장</label><input type="number" name="saves" min="0" th:value="${post.saves}"></div>
                     <div><label>댓글</label><input type="number" name="comments" min="0" th:value="${post.comments}"></div>
                     <div><label>도달</label><input type="number" name="reach" min="0" th:value="${post.reach}"></div>
-                    <div class="full"><button type="submit">지표 저장</button>
+                    <div style="grid-column:span 2"><label>측정 시점 (비우면 지금)</label>
+                        <input type="datetime-local" name="measuredAt"></div>
+                    <div style="grid-column:span 2"><label>메모</label>
+                        <input type="text" name="note" placeholder="예: D+1 측정"></div>
+                    <div class="full"><button type="submit">기록 추가</button>
                         <span class="meta-line" th:if="${post.saveRate() != null}">
-                            저장률 <b th:text="${#numbers.formatDecimal(post.saveRate(), 1, 2)} + '%'">0%</b> (핵심 KPI)
+                            최신 저장률 <b th:text="${#numbers.formatDecimal(post.saveRate(), 1, 2)} + '%'">0%</b> (핵심 KPI)
                         </span>
-                        <span class="meta-line" th:if="${post.metricsUpdatedAt != null}"
-                              th:text="'마지막 입력: ' + ${#temporals.format(post.metricsUpdatedAt, 'MM-dd HH:mm')}"></span>
                     </div>
                 </form>
+
+                <!-- 측정 이력 = 추이의 원천 -->
+                <table style="margin-top:16px" th:if="${!metricHistory.isEmpty()}">
+                    <thead><tr><th>측정 시점</th><th>저장</th><th>좋아요</th><th>댓글</th><th>도달</th><th>저장률</th><th>메모</th></tr></thead>
+                    <tbody>
+                    <tr th:each="m : ${metricHistory}">
+                        <td th:text="${#temporals.format(m.measuredAt, 'MM-dd HH:mm')}">-</td>
+                        <td style="color:var(--red);font-weight:700" th:text="${m.saves}">0</td>
+                        <td th:text="${m.likes}">0</td>
+                        <td th:text="${m.comments}">0</td>
+                        <td th:text="${m.reach}">0</td>
+                        <td th:text="${m.saveRate() != null} ? ${#numbers.formatDecimal(m.saveRate(), 1, 2)} + '%' : '-'">-</td>
+                        <td th:text="${m.note} ?: ''"></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="meta-line" th:if="${metricHistory.isEmpty()}">아직 측정 기록이 없습니다.</p>
             </div>
 
             <div class="panel" th:if="${post.status.name() != 'PUBLISHED' && post.status.name() != 'FAILED'}">

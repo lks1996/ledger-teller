@@ -25,6 +25,8 @@ public record IngestRequest(
         Integer attempts,
         @JsonProperty("review_issues") List<String> reviewIssues,
         String error,
+        @JsonProperty("as_of") String asOf,
+        @JsonProperty("fact_brief") String factBrief,
         List<ImagePayload> images
 ) {
     @JsonIgnoreProperties(ignoreUnknown = true)

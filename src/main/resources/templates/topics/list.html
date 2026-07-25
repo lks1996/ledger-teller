@@ -32,6 +32,11 @@
             <td><span class="pill" th:classappend="${t.status.name()}" th:text="${t.status.label}">대기</span></td>
             <td th:text="${#temporals.format(t.createdAt, 'MM-dd')}">-</td>
             <td>
+                <form class="inline-form" th:action="@{/topics/{id}/generate(id=${t.id})}" method="post"
+                      th:if="${t.status.name() == 'PENDING'}"
+                      onsubmit="return confirm('이 주제로 지금 생성할까요? 몇 분 걸립니다.')">
+                    <button type="submit">지금 생성</button>
+                </form>
                 <form class="inline-form" th:action="@{/topics/{id}/status(id=${t.id})}" method="post">
                     <select name="status">
                         <option th:each="s : ${statuses}" th:value="${s}" th:text="${s.label}"
@@ -43,6 +48,8 @@
                       onsubmit="return confirm('삭제할까요?')">
                     <button type="submit" class="btn-ghost">삭제</button>
                 </form>
+                <div class="meta-line" th:if="${t.dispatchedAt != null}"
+                     th:text="'생성 요청: ' + ${#temporals.format(t.dispatchedAt, 'MM-dd HH:mm')}"></div>
             </td>
         </tr>
         </tbody>

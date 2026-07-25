@@ -25,8 +25,24 @@ spring:
     create-schemas: true       # teller 스키마 없으면 자동 생성
 
 teller:
-  # 이미지 파일 저장 루트 — 게시물별 폴더가 이 아래 자동 생성됨
+  # 이미지 파일 저장 루트 — 게시물별 폴더가 이 아래 자동 생성됨 (클라우드 스토리지 미사용)
   storage-root: ${TELLER_MEDIA:${user.home}/ledger-media}
+
+  # mint 워커 (GCP Cloud Run) — 동기 호출로 결과를 응답 본문으로 직접 받는다
+  mint:
+    base-url: ${MINT_URL:}            # 예: https://ledger-mint-xxxx.run.app
+    token: ${MINT_TOKEN:}             # mint의 MINT_WORKER_TOKEN과 같은 값
+    timeout-minutes: ${MINT_TIMEOUT_MIN:20}   # 이 시간을 넘기면 실패 처리 후 주제를 PENDING으로 회수
+
+  # 생성 스케줄
+  schedule:
+    enabled: ${TELLER_SCHEDULE:false} # 배포 시 true. 로컬에선 꺼둠(실수로 API 태우지 않도록)
+    cron: ${TELLER_CRON:0 0 9 * * *}  # 매일 09:00 KST, pending 1건 처리
+    reclaim-delay-ms: 300000          # 멈춘 주제 회수 점검 주기 (5분)
+
+  # 실패·회수 알림
+  slack:
+    webhook-url: ${SLACK_WEBHOOK_URL:} # 비우면 로그만 남김
   # mint 콜백(/api/ingest) 검증용 공유 시크릿. 비우면 검증 생략(로컬 개발)
   ingest-token: ${TELLER_INGEST_TOKEN:}
   handle: ${TELLER_HANDLE:@money.class.kr}

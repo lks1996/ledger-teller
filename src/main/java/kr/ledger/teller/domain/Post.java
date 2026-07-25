@@ -59,6 +59,14 @@ public class Post {
     @Column(columnDefinition = "text")
     private String error;
 
+    /** 외부 사실(법정 한도·세율 등) 기준 시점 — "2026년 7월 기준". 외부 사실 미사용 시 null */
+    @Column(name = "as_of", length = 50)
+    private String asOf;
+
+    /** mint가 웹 검색으로 확인한 팩트 브리프 (검수 근거 보존) */
+    @Column(name = "fact_brief", columnDefinition = "text")
+    private String factBrief;
+
     @Column(name = "slide_count", nullable = false)
     private int slideCount;
 
@@ -119,6 +127,8 @@ public class Post {
     public String getReviewMd() { return reviewMd; }
     public String getReviewIssues() { return reviewIssues; }
     public String getError() { return error; }
+    public String getAsOf() { return asOf; }
+    public String getFactBrief() { return factBrief; }
     public int getSlideCount() { return slideCount; }
     public Integer getAttempts() { return attempts; }
     public String getStorageDir() { return storageDir; }
@@ -141,11 +151,17 @@ public class Post {
     public void setReviewMd(String reviewMd) { this.reviewMd = reviewMd; }
     public void setReviewIssues(String reviewIssues) { this.reviewIssues = reviewIssues; }
     public void setError(String error) { this.error = error; }
+    public void setAsOf(String asOf) { this.asOf = asOf; }
+    public void setFactBrief(String factBrief) { this.factBrief = factBrief; }
     public void setSlideCount(int slideCount) { this.slideCount = slideCount; }
     public void setAttempts(Integer attempts) { this.attempts = attempts; }
     public void setStorageDir(String storageDir) { this.storageDir = storageDir; }
     public void setPublishedAt(LocalDateTime publishedAt) { this.publishedAt = publishedAt; }
 
+    /**
+     * 목록·카드 화면용 <b>최신값 캐시</b> 갱신.
+     * 진짜 이력은 post_metric 스냅샷에 쌓이며(추이 계산의 정본), 이 값들은 그 최신 한 줄의 사본이다.
+     */
     public void updateMetrics(int likes, int saves, int comments, int reach) {
         this.likes = likes;
         this.saves = saves;

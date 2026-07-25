@@ -4,6 +4,9 @@ import java.util.EnumSet;
 import kr.ledger.teller.domain.Topic;
 import kr.ledger.teller.domain.TopicStatus;
 import kr.ledger.teller.repo.TopicRepository;
+import kr.ledger.teller.service.GenerationScheduler;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
@@ -19,9 +22,21 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class TopicController {
 
     private final TopicRepository topics;
+    private final GenerationScheduler scheduler;
+    private final TaskExecutor executor;
 
-    public TopicController(TopicRepository topics) {
+    public TopicController(TopicRepository topics, GenerationScheduler scheduler,
+                           @Qualifier("applicationTaskExecutor") TaskExecutor executor) {
         this.topics = topics;
+        this.scheduler = scheduler;
+        this.executor = executor;
+    }
+
+    /** 지금 생성 — mint 호출이 수 분 걸리므로 백그라운드로 던지고 즉시 목록으로 돌아간다. */
+    @PostMapping("/{id}/generate")
+    public String generateNow(@PathVariable Long id) {
+        executor.execute(() -> scheduler.runNow(id));
+        return "redirect:/topics";
     }
 
     @GetMapping
